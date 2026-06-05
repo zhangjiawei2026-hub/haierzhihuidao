@@ -17,6 +17,7 @@
 | `assets/reference/haier-brothers-brand-guideline-2021.pdf` | IP 规范参考 | 可直接用于品牌复核 | 不进游戏运行包 |
 | `assets/generated/haier-brothers-key-visual.png` | 主视觉/菜单背景 | 可用于提案与菜单草案 | 菜单版需裁切 16:9 与移动端安全区 |
 | `assets/generated/haier-brothers-gameplay-screen.png` | 玩法界面概念 | 可用于研发对齐 | 不直接进游戏，按其布局重做场景层 |
+| `assets/generated/haier-level1-clean-bg.png` | 首关 runtime 背景源图 | 可用于 M0 原型 | 无烘焙 HUD、文字或角色；runtime 版本为 `public/assets/runtime/level-bg.png` |
 | `assets/generated/haier-brothers-sprite-source-transparent.png` | 角色动作源图 | 不能直接作为最终动画 | 需要切分、统一帧尺寸、补走跑跳循环 |
 | `assets/generated/haier-brothers-sprite-source-chromakey.png` | 抠图备份 | 备份 | 仅透明版出问题时使用 |
 | `assets/generated/haier-culture-icons-transparent.png` | 文化徽章源图 | 可作为首版徽章源 | 需要切成 16 个独立 PNG |

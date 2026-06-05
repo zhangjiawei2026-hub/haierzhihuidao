@@ -26,6 +26,7 @@
 - `assets/reference/haier-brothers-brand-guideline-2021.pdf`：IP 使用规范参考。
 - `assets/generated/haier-brothers-key-visual.png`：主视觉探索图。
 - `assets/generated/haier-brothers-gameplay-screen.png`：玩法界面概念图。
+- `assets/generated/haier-level1-clean-bg.png`：首关 runtime 清洁背景源图，无烘焙 HUD、文字或角色。
 - `assets/generated/haier-brothers-sprite-source-transparent.png`：角色动作源图，透明背景。
 - `assets/generated/haier-culture-icons-transparent.png`：企业文化徽章图集，透明背景。
 

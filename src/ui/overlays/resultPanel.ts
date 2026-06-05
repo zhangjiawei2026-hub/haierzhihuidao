@@ -14,7 +14,20 @@ export function renderResultPanel(
         ? "达成交付"
         : "需要复盘";
   const badges = result.collectedBadges.map((id) => BADGES[id].label).join("、") || "暂无";
-  const recap = result.recapLines.map((line) => `<li>${line}</li>`).join("");
+  const recapCards =
+    result.trainingRecapItems
+      ?.map((item) => {
+        const badge = BADGES[item.badgeId];
+        const earned = result.collectedBadges.includes(item.badgeId);
+        return `
+          <li class="${earned ? "earned" : "pending"}">
+            <strong>${badge.label}</strong>
+            <span>${item.operation}</span>
+            <p>${item.culturePoint}</p>
+          </li>
+        `;
+      })
+      .join("") || result.recapLines.map((line) => `<li>${line}</li>`).join("");
 
   root.innerHTML = `
     <div class="result-wrap">
@@ -27,7 +40,7 @@ export function renderResultPanel(
           <div><span>设备恢复率</span><strong>${result.deviceRecovery}%</strong></div>
         </div>
         <p><strong>获得徽章：</strong>${badges}</p>
-        <ul class="recap-list">${recap}</ul>
+        <ul class="recap-list recap-cards">${recapCards}</ul>
         <div class="result-actions">
           <button type="button" data-action="menu">返回菜单</button>
           <button type="button" data-action="interact">重玩首关</button>

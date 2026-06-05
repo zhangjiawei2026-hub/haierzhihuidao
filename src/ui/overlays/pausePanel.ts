@@ -23,6 +23,12 @@ export function renderPausePanel(
     <section class="pause-panel">
       <h2>已暂停</h2>
       <span>智慧家庭岛 · 首关训练</span>
+      <div class="pause-help">
+        <strong>操作与培训目标</strong>
+        <p class="desktop-help">A/D 移动，W 跳跃，Space 扫描，E 互动，Tab 切换角色。</p>
+        <p class="mobile-help">左侧移动和跳跃，右侧扫描、互动、切换角色。</p>
+        <p>先理解用户需求，再快速维修，并通过伙伴协同完成交付。</p>
+      </div>
       <div class="pause-actions">
         <button type="button" data-pause-action="resume">继续游戏</button>
         <button type="button" data-pause-action="restart">重新开始</button>

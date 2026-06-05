@@ -1,7 +1,7 @@
 import { BADGES, LEVEL_1_BADGES } from "../../game/content/badges";
 import type { InputAction } from "../../game/input/actions";
 import type { BadgeId } from "../../game/simulation/state";
-import type { HudState } from "./hudState";
+import type { HudState, TrainingProgressStepId } from "./hudState";
 
 const BADGE_IMAGE: Record<BadgeId, string> = {
   userValue: "/assets/runtime/badge-user-value.png",
@@ -14,6 +14,12 @@ interface BadgeSlotRefs {
   earned: boolean | undefined;
 }
 
+export interface CulturePulse {
+  title: string;
+  message: string;
+  tone: "user" | "speed" | "collab" | "success";
+}
+
 /**
  * Renders the in-level HUD once as a stable DOM skeleton, then performs
  * targeted node updates each frame. This avoids tearing down and rebuilding
@@ -23,6 +29,7 @@ interface BadgeSlotRefs {
  */
 export class HudController {
   private holdTimer: number | undefined;
+  private culturePulseTimer: number | undefined;
 
   private heroAvatar!: HTMLElement;
   private heroName!: HTMLElement;
@@ -35,7 +42,9 @@ export class HudController {
   private timerBar!: HTMLElement;
   private scanButton!: HTMLButtonElement;
   private hintEl!: HTMLElement;
+  private culturePulseEl!: HTMLElement;
   private badgeSlots = new Map<BadgeId, BadgeSlotRefs>();
+  private progressSteps = new Map<TrainingProgressStepId, HTMLElement>();
 
   private last: Partial<{
     activeCharacter: HudState["activeCharacter"];
@@ -48,6 +57,7 @@ export class HudController {
     timerClass: string;
     scanEnabled: boolean;
     hint: string;
+    progressSignature: string;
   }> = {};
 
   constructor(
@@ -65,14 +75,18 @@ export class HudController {
     window.removeEventListener("pointerup", this.handlePointerUp);
     window.removeEventListener("pointercancel", this.handlePointerUp);
     this.clearHold();
+    this.clearCulturePulse();
     this.badgeSlots.clear();
+    this.progressSteps.clear();
     this.last = {};
     this.root.innerHTML = "";
   }
 
   hide(): void {
     this.clearHold();
+    this.clearCulturePulse();
     this.badgeSlots.clear();
+    this.progressSteps.clear();
     this.last = {};
     this.root.innerHTML = "";
   }
@@ -82,6 +96,20 @@ export class HudController {
       const badge = BADGES[id];
       return `<div class="badge-slot" data-badge="${id}" title="${badge.label}"></div>`;
     }).join("");
+    const progressHtml = [
+      ["need", "需求"],
+      ["response", "响应"],
+      ["collab", "协同"],
+      ["delivery", "交付"],
+    ]
+      .map(
+        ([id, label]) => `
+          <div class="training-step" data-progress="${id}">
+            <i></i><span>${label}</span>
+          </div>
+        `,
+      )
+      .join("");
 
     this.root.innerHTML = `
       <div class="hud">
@@ -100,6 +128,16 @@ export class HudController {
             <small>当前目标</small>
             <strong data-ref="objective" aria-live="polite"></strong>
             <em data-ref="actionStatus"></em>
+            <div class="training-steps" aria-label="培训闭环进度">${progressHtml}</div>
+            <div class="desktop-keymap" aria-label="键盘操作提示">
+              <span><kbd>A/D</kbd>移动</span>
+              <span><kbd>W</kbd>跳跃</span>
+              <span><kbd>Space</kbd>扫描</span>
+              <span><kbd>E</kbd>互动</span>
+              <span><kbd>Tab</kbd>切换</span>
+              <span><kbd>Esc</kbd>暂停</span>
+            </div>
+            <div class="hint" data-ref="hint" role="status" aria-live="polite"></div>
           </section>
           <section class="meters">
             <div class="hud-panel meter">
@@ -112,6 +150,7 @@ export class HudController {
             </div>
           </section>
         </div>
+        <div class="culture-pulse" data-ref="culturePulse" role="status" aria-live="polite"></div>
         <div class="badge-rail" aria-label="文化徽章">${badgeHtml}</div>
         <div class="control-dock" aria-label="能力按钮">
           <div class="control-cluster move-cluster">
@@ -125,7 +164,6 @@ export class HudController {
             <button type="button" data-action="switchCharacter">切换</button>
           </div>
         </div>
-        <div class="hint" data-ref="hint" role="status" aria-live="polite"></div>
       </div>
     `;
 
@@ -146,10 +184,15 @@ export class HudController {
     this.timerBar = ref("timerBar");
     this.scanButton = ref("scan") as HTMLButtonElement;
     this.hintEl = ref("hint");
+    this.culturePulseEl = ref("culturePulse");
 
     LEVEL_1_BADGES.forEach((id) => {
       const slot = this.root.querySelector<HTMLElement>(`[data-badge="${id}"]`);
       if (slot) this.badgeSlots.set(id, { slot, earned: undefined });
+    });
+    (["need", "response", "collab", "delivery"] as TrainingProgressStepId[]).forEach((id) => {
+      const step = this.root.querySelector<HTMLElement>(`[data-progress="${id}"]`);
+      if (step) this.progressSteps.set(id, step);
     });
   }
 
@@ -212,6 +255,33 @@ export class HudController {
     }
 
     this.updateBadges(state.badges);
+    this.updateTrainingProgress(state);
+  }
+
+  private updateTrainingProgress(state: HudState): void {
+    const signature = state.progressSteps.map((step) => `${step.id}:${step.status}`).join("|");
+    if (this.last.progressSignature === signature) return;
+    this.last.progressSignature = signature;
+
+    state.progressSteps.forEach((step) => {
+      const el = this.progressSteps.get(step.id);
+      if (!el) return;
+      el.classList.toggle("active", step.status === "active");
+      el.classList.toggle("done", step.status === "done");
+      el.classList.toggle("locked", step.status === "locked");
+      el.setAttribute("aria-current", step.status === "active" ? "step" : "false");
+    });
+  }
+
+  showCulturePulse(pulse: CulturePulse): void {
+    this.clearCulturePulse();
+    this.culturePulseEl.className = `culture-pulse show ${pulse.tone}`;
+    this.culturePulseEl.innerHTML = `<strong>${pulse.title}</strong><span>${pulse.message}</span>`;
+    this.culturePulseTimer = window.setTimeout(() => {
+      this.culturePulseEl.className = "culture-pulse";
+      this.culturePulseEl.textContent = "";
+      this.culturePulseTimer = undefined;
+    }, 2_800);
   }
 
   private updateBadges(earnedBadges: BadgeId[]): void {
@@ -251,6 +321,13 @@ export class HudController {
     if (this.holdTimer !== undefined) {
       window.clearInterval(this.holdTimer);
       this.holdTimer = undefined;
+    }
+  }
+
+  private clearCulturePulse(): void {
+    if (this.culturePulseTimer !== undefined) {
+      window.clearTimeout(this.culturePulseTimer);
+      this.culturePulseTimer = undefined;
     }
   }
 

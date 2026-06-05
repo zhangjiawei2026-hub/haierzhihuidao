@@ -23,6 +23,15 @@ export interface HudState {
   repairProgress: number;
   hint: string;
   actionStatus: string;
+  progressSteps: TrainingProgressStep[];
+}
+
+export type TrainingProgressStepId = "need" | "response" | "collab" | "delivery";
+
+export interface TrainingProgressStep {
+  id: TrainingProgressStepId;
+  label: string;
+  status: "locked" | "active" | "done";
 }
 
 export function toHudState(
@@ -52,7 +61,46 @@ export function toHudState(
     repairProgress: state.energyHubRepair,
     hint: sceneHint || buildHint(state),
     actionStatus,
+    progressSteps: buildTrainingProgressSteps(state),
   };
+}
+
+function buildTrainingProgressSteps(state: LevelState): TrainingProgressStep[] {
+  const needDone = state.scannedClues.length > 0 || state.collectedBadges.includes("userValue");
+  const responseDone = state.energyHubRepair >= 100 || state.collectedBadges.includes("fastResponse");
+  const collabDone = state.partnerNodeActive || state.collectedBadges.includes("chainCollaboration");
+  const deliveryDone = state.objective === "result";
+
+  return [
+    {
+      id: "need",
+      label: "需求",
+      status: needDone ? "done" : state.objective === "receiveNeed" || state.objective === "scanNeed" ? "active" : "locked",
+    },
+    {
+      id: "response",
+      label: "响应",
+      status: responseDone
+        ? "done"
+        : state.objective === "repairEnergyHub" || state.objective === "collectFastResponse"
+          ? "active"
+          : "locked",
+    },
+    {
+      id: "collab",
+      label: "协同",
+      status: collabDone
+        ? "done"
+        : state.objective === "activatePartner" || state.objective === "collectCollaboration"
+          ? "active"
+          : "locked",
+    },
+    {
+      id: "delivery",
+      label: "交付",
+      status: deliveryDone ? "done" : state.objective === "restoreSmartHome" ? "active" : "locked",
+    },
+  ];
 }
 
 function buildHint(state: LevelState): string {
